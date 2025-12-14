@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR 文字识别服务</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+        
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+        
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8e8ff;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #999;
+            margin-bottom: 10px;
+        }
+        
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        #preview {
+            max-width: 100%;
+            max-height: 400px;
+            margin-top: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 200px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            background: #f0f0ff;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        .copy-btn {
+            background: #28a745;
+            padding: 8px 16px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .box-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .box-item {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .box-text {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .box-score {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 OCR 文字识别</h1>
+        
+        <div class="main-content">
+            <div class="card">
+                <h2>📤 上传图片</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">点击或拖拽图片到这里</div>
+                    <div class="upload-text" style="font-size: 12px; color: #999; margin-top: 8px;">
+                        支持 JPG、PNG、WebP、BMP 格式
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*">
+                <img id="preview" alt="预览图片">
+                <button class="btn" id="recognizeBtn" disabled>开始识别</button>
+            </div>
+            
+            <div class="card">
+                <h2>📝 识别结果</h2>
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>正在识别中...</div>
+                </div>
+                <div class="result-box" id="resultBox">
+                    识别结果将显示在这里...
+                </div>
+                <button class="btn copy-btn" id="copyBtn" style="display: none;">📋 复制文本</button>
+                
+                <div class="stats" id="stats" style="display: none;">
+                    <div class="stat-item">
+                        <div class="stat-value" id="textCount">0</div>
+                        <div class="stat-label">文本块数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="charCount">0</div>
+                        <div class="stat-label">字符数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="avgScore">0%</div>
+                        <div class="stat-label">平均置信度</div>
+                    </div>
+                </div>
+
+                <div class="box-list" id="boxList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        const resultBox = document.getElementById('resultBox');
+        const loading = document.getElementById('loading');
+        const copyBtn = document.getElementById('copyBtn');
+        const stats = document.getElementById('stats');
+        const boxList = document.getElementById('boxList');
+        
+        let currentFile = null;
+
+        // 点击上传
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleFile(file);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file) return;
+            
+            currentFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                recognizeBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 识别按钮
+        recognizeBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            recognizeBtn.disabled = true;
+            loading.style.display = 'block';
+            resultBox.textContent = '';
+            copyBtn.style.display = 'none';
+            stats.style.display = 'none';
+            boxList.innerHTML = '';
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', currentFile);
+                
+                const response = await fetch('/api/ocr', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = result.data;
+                    resultBox.textContent = data.text || '未识别到文字';
+                    
+                    if (data.text) {
+                        copyBtn.style.display = 'block';
+                        stats.style.display = 'grid';
+                        
+                        document.getElementById('textCount').textContent = data.boxes?.length || 0;
+                        document.getElementById('charCount').textContent = data.text.length;
+                        
+                        if (data.scores && data.scores.length > 0) {
+                            const avgScore = data.scores.reduce((a, b) => a + b, 0) / data.scores.length;
+                            document.getElementById('avgScore').textContent = (avgScore * 100).toFixed(1) + '%';
+                        }
+
+                        // 显示每个文本框
+                        if (data.boxes && data.boxes.length > 0) {
+                            boxList.innerHTML = '<h3 style="margin-bottom: 10px; color: #333;">详细结果</h3>';
+                            data.boxes.forEach((box, i) => {
+                                const div = document.createElement('div');
+                                div.className = 'box-item';
+                                div.innerHTML = `
+                                    <div class="box-text">${box.text}</div>
+                                    <div class="box-score">置信度: ${(box.score * 100).toFixed(1)}%</div>
+                                `;
+                                boxList.appendChild(div);
+                            });
+                        }
+                    }
+                } else {
+                    resultBox.textContent = '识别失败: ' + (result.detail || '未知错误');
+                }
+            } catch (error) {
+                resultBox.textContent = '请求失败: ' + error.message;
+            } finally {
+                loading.style.display = 'none';
+                recognizeBtn.disabled = false;
+            }
+        });
+
+        // 复制按钮
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(resultBox.textContent).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✅ 已复制';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>

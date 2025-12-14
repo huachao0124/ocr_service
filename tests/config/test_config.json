@@ -1,0 +1,67 @@
+{
+    "service": {
+        "base_url": "http://124.220.159.243:8000",
+        "health_endpoint": "/health",
+        "ocr_endpoint": "/api/ocr"
+    },
+    "test_images": {
+        "document": "tests/images/document.jpg",
+        "scene_text": "tests/images/scene_text.jpg",
+        "handwritten": "tests/images/handwritten.jpg"
+    },
+    "load_test": {
+        "phases": [
+            {
+                "name": "warmup",
+                "duration": 60,
+                "rps": 1,
+                "description": "System warmup phase"
+            },
+            {
+                "name": "ramp_up",
+                "duration": 120,
+                "rps_start": 1,
+                "rps_end": 10,
+                "description": "Gradual load increase"
+            },
+            {
+                "name": "sustained",
+                "duration": 180,
+                "rps": 10,
+                "description": "Steady state load"
+            },
+            {
+                "name": "spike",
+                "duration": 60,
+                "rps": 20,
+                "description": "Burst traffic simulation"
+            }
+        ],
+        "timeout": 30,
+        "max_concurrent": 50
+    },
+    "latency_test": {
+        "iterations": 100,
+        "interval_ms": 1000,
+        "timeout": 30,
+        "warmup_requests": 5
+    },
+    "availability_test": {
+        "check_interval_seconds": 60,
+        "duration_hours": 24,
+        "timeout": 10,
+        "sla_target": 99.9
+    },
+    "cost": {
+        "currency": "CNY",
+        "cvm_hourly_rate": 1.67,
+        "gpu_hourly_rate": 5.90,
+        "bandwidth_per_gb": 0.80,
+        "storage_per_gb_month": 0.50
+    },
+    "output": {
+        "results_dir": "tests/results",
+        "charts_dir": "tests/results/charts",
+        "report_format": ["json", "csv", "markdown"]
+    }
+}
